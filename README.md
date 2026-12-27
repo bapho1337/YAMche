@@ -4,7 +4,7 @@ A standalone, unofficial Windows save editor for [OpenYAMM](https://github.com/p
 
 ## Download
 
-**[Download YAMche 2.1 for Windows (ZIP)](https://github.com/bapho1337/YAMche/raw/refs/heads/main/downloads/YAMche-2.1-win64.zip)**
+**[Download YAMche 2.2 for Windows (ZIP)](https://github.com/bapho1337/YAMche/raw/refs/heads/main/downloads/YAMche-2.2-win64.zip)**
 
 [Portable EXE](https://github.com/bapho1337/YAMche/raw/refs/heads/main/downloads/YAMche.exe) · [SHA-256 checksums](downloads/SHA256SUMS.txt) · [Source](src/) · [Changelog](CHANGELOG.md)
 
@@ -23,7 +23,8 @@ Original saves are not overwritten. A separate exact backup is made inside `YAMM
 ## Features
 
 - Party gold, food, bank gold, and character attributes, experience, HP, spell points and resistances.
-- Skill level and mastery dropdowns; spell-learning checkboxes.
+- Skill level and mastery dropdowns; **Max ALL skills** learns all 57 catalog skills and raises them (and existing saved custom skills) to level 1000 / Grandmaster.
+- Spell-learning checkboxes; **Learn ALL spells** adds every catalog spell across every page, including spells read from installed tables, while preserving existing spells.
 - Interactive 14 × 9 inventory grid with real item artwork, highlighted selection, item search with thumbnail rows, a larger item preview, individual placement, automatic fitting, movement and removal.
 - Item definitions, artwork and icon dimensions read from installed game assets and supported content mod tables. Search by name or ID; a manual ID option is included for missing definitions.
 - Existing item quantities, charges, enchantments, identification and repair.
@@ -37,7 +38,7 @@ The editor reads data from your own installed game. It does not include the orig
 This is a **preview build**, targeted specifically at OpenYAMM 3.30, `.oysav` format version 243. Other versions are rejected to avoid corruption. Tests use synthetic saves and local data; the Windows executable has been structurally validated but has not yet been exercised on a real Windows installation by the developer. Keep your original saves.
 
 - The inventory grid uses local item artwork fitted to each item’s actual occupied rectangle. The catalog shows thumbnails and a larger preview. Art is decoded on demand from installed PNG, BMP and supported DDS files (loose files or ZIP archives), with a bounded cache. Unsupported or missing images fall back to numeric IDs in the grid; the catalog retains item names. If a footprint cannot be verified, the editor asks you to confirm the width and height.
-- Added quest items do not change quest flags or trigger quest events. Class, spell and world restrictions remain in the game.
+- Level 1000 is the editor’s skill ceiling, not a claim that all game systems are designed around that level; higher existing skill levels are preserved. The bulk buttons affect only the selected character. Class, spell and world restrictions remain in the game. Added quest items do not change quest flags or trigger quest events.
 - MAW rarity and legendary affixes require saved MAW ruleset data. Mod/world items require the relevant content to be installed and enabled. Unknown manual IDs may be removed by the game.
 - The native executable is unsigned. Review the source, verify the SHA-256 checksum, and only run binaries you trust. Windows may display a warning for unsigned downloads.
 - If the editor cannot find a table, item names may be unavailable; use known game IDs, or report the installed asset layout so the reader can be improved.
@@ -51,7 +52,7 @@ python3 src/build_pe.py
 python3 tests/run_tests.py
 ```
 
-The build produces `downloads/YAMche.exe`. The standalone Win32 program is compiled from freestanding C and assembled into a Windows PE32+ executable by the included build script. The synthetic tests exercise byte-preserving edits, inventory collision and placement, MAW legendary item fields, table parsing, ZIP DEFLATE decoding, synthetic PNG/BMP/DDS decoding and alpha compositing.
+The build produces `downloads/YAMche.exe`. The standalone Win32 program is compiled from freestanding C and assembled into a Windows PE32+ executable by the included build script. The synthetic tests exercise byte-preserving edits, inventory collision and placement, MAW legendary item fields, table parsing, ZIP DEFLATE decoding, synthetic PNG/BMP/DDS decoding, alpha compositing, and bulk skill/spell round trips, repeated use and capacity limits.
 
 ## License and credits
 

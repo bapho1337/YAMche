@@ -7,10 +7,11 @@ os.chdir(root)
 subprocess.run(["python3","tests/fixture.py"],check=True)
 with tempfile.TemporaryDirectory() as dest:
     d=Path(dest)
-    for name in ("test","test_catalog","test_zip","test_images"):
+    for name in ("test","test_catalog","test_zip","test_images","test_bulk"):
         subprocess.run(["gcc","-O2",f"tests/{name}.c","-o",str(d/name)],check=True)
     subprocess.run([str(d/"test")],check=True)
     subprocess.run([str(d/"test_catalog")],check=True)
+    subprocess.run([str(d/"test_bulk")],check=True)
     rng=random.Random(42)
     for level in [0,1,6,9]:
         for strategy in [zlib.Z_FIXED,zlib.Z_DEFAULT_STRATEGY,zlib.Z_HUFFMAN_ONLY]:

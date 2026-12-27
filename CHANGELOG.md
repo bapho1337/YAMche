@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2 bulk skills and spells
+
+- Max ALL skills learns missing catalog skills and raises all existing skills to level 1000 / Grandmaster; preserves levels already above 1000.
+- Learn ALL spells adds every catalog spell from every page, preserving existing spells.
+- Bounded dynamic collections prevent overflow when many spells or custom skills are added.
+- Regression tests cover bulk changes, repeated use, capacity limits and untouched party members.
+
 ## 2.1 visual inventory preview
 
 - Real installed item icons in catalog dropdown, item preview and inventory grid.
