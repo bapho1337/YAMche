@@ -23,6 +23,10 @@ The locally retained archive passed its integrity check, and inspection of the e
 
 The former custom PE builder remains in the project history for reproducibility. A standard MinGW-w64 build path is provided for isolated security review. A build succeeding, or a detection disappearing on a rebuilt file, is not by itself evidence that the earlier files were incorrectly detected.
 
+## Conventional build review
+
+The standard MinGW-w64 review workflow [completed successfully](https://github.com/bapho1337/YAMche/actions/runs/52037095542) on 27 December 2026. The standard compiler/linker build and all source/PE-resource tests passed. The review binary was not uploaded as an artifact or distributed. Its SHA-256 was `13caaf896eb639efebb823c1117e86e6ba2bd70de0b1e78669144846e62d21a1`. This is not an antivirus scan or a clearance; Microsoft analysis remains pending.
+
 ## Release gate
 
 Do not publish a replacement executable until the conventional build is successfully tested, its source and dependencies have been reviewed, and the reported detection is investigated with a reputable security analysis process. The review workflow intentionally does not publish executable artifacts. No user save files or personal data should be included in a malware submission.
