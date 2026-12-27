@@ -1,7 +1,7 @@
-YAMche 2.3 public preview | OpenYAMM 3.30 | Windows x64
+YAMche 2.4 public preview | OpenYAMM 3.30 | Windows x64
 
 1. Make a manual OpenYAMM save and close the game.
-2. Run YAMche.exe from any folder.
+2. Run YAMche.exe from any folder. Its new fantasy crest is embedded; the optional YAMche.ico is included for custom shortcuts.
 3. Choose OpenYAMM's game folder if prompted. It must contain saves.
 4. Choose the save and party member, then edit as desired.
    Skills: Max ALL skills learns every catalog skill at 1000 / Grandmaster.

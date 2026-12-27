@@ -1,12 +1,14 @@
 # YAMche
 
+<img src="assets/YAMche-icon.png" alt="YAMche crest: gold shield with a sapphire, sword and staff" width="120">
+
 A standalone, unofficial Windows save editor for [OpenYAMM](https://github.com/pjasicek/openyamm) 3.30 (save format 243), inspired by classic Might and Magic character editors.
 
 ## Download
 
-**[Download YAMche 2.3 for Windows (ZIP)](https://github.com/bapho1337/YAMche/raw/refs/heads/main/downloads/YAMche-2.3-win64.zip)**
+**[Download YAMche 2.4 for Windows (ZIP)](https://github.com/bapho1337/YAMche/raw/refs/heads/main/downloads/YAMche-2.4-win64.zip)**
 
-[Portable EXE](https://github.com/bapho1337/YAMche/raw/refs/heads/main/downloads/YAMche.exe) · [SHA-256 checksums](downloads/SHA256SUMS.txt) · [Source](src/) · [Changelog](CHANGELOG.md)
+[Portable EXE](https://github.com/bapho1337/YAMche/raw/refs/heads/main/downloads/YAMche.exe) · [Standalone Windows icon](assets/YAMche.ico) · [SHA-256 checksums](downloads/SHA256SUMS.txt) · [Source](src/) · [Changelog](CHANGELOG.md)
 
 64-bit Windows. No installation, administrator permissions, Python, browser, or extra runtime required for the compiled editor.
 
@@ -29,6 +31,7 @@ Both save options create an exact original backup in `YAMMEditor/Backups`. Overw
 - Item definitions, artwork and icon dimensions read from installed game assets and supported content mod tables. Search by name or ID; a manual ID option is included for missing definitions.
 - Existing item quantities, charges, enchantments, identification and repair.
 - Artifact, relic, special and quest items; MAW gear rarity and legendary affix editing for eligible ruleset saves.
+- Original retro-fantasy desktop icon embedded in the executable and included as a standalone ICO.
 - Local, offline operation. No accounts, uploads, telemetry or game asset downloads.
 
 The editor reads data from your own installed game. It does not include the original Might and Magic game, artwork, audio, proprietary imported item tables, or mods. Installed item/spell catalog coverage depends on which local asset archives and tables can be read.
@@ -52,7 +55,7 @@ python3 src/build_pe.py
 python3 tests/run_tests.py
 ```
 
-The build produces `downloads/YAMche.exe`. The standalone Win32 program is compiled from freestanding C and assembled into a Windows PE32+ executable by the included build script. The synthetic tests exercise byte-preserving edits, inventory collision and placement, MAW legendary item fields, table parsing, ZIP DEFLATE decoding, synthetic PNG/BMP/DDS decoding, alpha compositing, bulk skill/spell round trips, repeated use and capacity limits, and the overwrite transaction’s success and failure paths. Windows file-sharing and replacement behavior still requires a native runtime test.
+The build produces `downloads/YAMche.exe`. The standalone Win32 program is compiled from freestanding C and assembled into a Windows PE32+ executable by the included build script. The synthetic tests exercise byte-preserving edits, inventory collision and placement, MAW legendary item fields, table parsing, ZIP DEFLATE decoding, synthetic PNG/BMP/DDS decoding, alpha compositing, bulk skill/spell round trips, repeated use and capacity limits, and the overwrite transaction’s success and failure paths. Windows file-sharing and replacement behavior still requires a native runtime test. The icon test verifies the exact seven icon sizes in the executable’s PE resource directory. To regenerate the ICO from the included PNG, optionally install Pillow and run `python3 tools/make_icon.py` before building.
 
 ## License and credits
 

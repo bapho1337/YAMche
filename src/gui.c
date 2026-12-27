@@ -53,6 +53,7 @@ extern H (API *__imp_CreateWindowExW)(unsigned,const W*,const W*,unsigned,int,in
 extern unsigned short (API *__imp_RegisterClassExW)(const WCLASS*);
 extern H (API *__imp_LoadCursorW)(H,const W*);
 extern H (API *__imp_LoadIconW)(H,const W*);
+extern H (API *__imp_LoadImageW)(H,const W*,unsigned,int,int,unsigned);
 extern int (API *__imp_ShowWindow)(H,int);
 extern int (API *__imp_UpdateWindow)(H);
 extern LRESULT (API *__imp_DefWindowProcW)(H,unsigned,WPARAM,LPARAM);
@@ -257,7 +258,7 @@ static LRESULT API proc(H h,unsigned m,WPARAM w,LPARAM l){if(m==WM_CREATE){win=h
 void API entry(void){
  __imp_SetProcessDPIAware();instance=__imp_GetModuleHandleW(0);
  detectGame();
- WCLASS wc={0};wc.cbSize=sizeof wc;wc.proc=proc;wc.instance=instance;wc.cursor=__imp_LoadCursorW(0,(const W*)(intptr_t)32512);wc.icon=__imp_LoadIconW(0,(const W*)(intptr_t)32512);wc.background=(H)(intptr_t)16;wc.name=L"YAMMNativeEditor243";if(!__imp_RegisterClassExW(&wc)){__imp_MessageBoxW(0,L"Could not initialize window.",L"YAMM Save Editor",16);__imp_ExitProcess(1);}
- const W*mainClass=wc.name;wc.name=L"YAMcheIconPanel";wc.proc=iconPanelProc;wc.background=0;wc.icon=0;if(!__imp_RegisterClassExW(&wc))__imp_ExitProcess(1);
- win=__imp_CreateWindowExW(0,mainClass,L"YAMche 2.3 - OpenYAMM 3.30",0x00CA0000u,50,35,1230,745,0,0,instance,0);if(!win){__imp_MessageBoxW(0,L"Could not open editor window.",L"YAMM Save Editor",16);__imp_ExitProcess(1);}__imp_ShowWindow(win,1);__imp_UpdateWindow(win);if(!gameLocated)chooseGame();MSG msg;while(__imp_GetMessageW(&msg,0,0,0)>0){__imp_TranslateMessage(&msg);__imp_DispatchMessageW(&msg);}__imp_ExitProcess(0);
+ WCLASS wc={0};wc.cbSize=sizeof wc;wc.proc=proc;wc.instance=instance;wc.cursor=__imp_LoadCursorW(0,(const W*)(intptr_t)32512);wc.icon=__imp_LoadIconW(instance,(const W*)(intptr_t)101);if(!wc.icon)wc.icon=__imp_LoadIconW(0,(const W*)(intptr_t)32512);wc.smallIcon=__imp_LoadImageW(instance,(const W*)(intptr_t)101,1,16,16,0x8000);if(!wc.smallIcon)wc.smallIcon=wc.icon;wc.background=(H)(intptr_t)16;wc.name=L"YAMMNativeEditor243";if(!__imp_RegisterClassExW(&wc)){__imp_MessageBoxW(0,L"Could not initialize window.",L"YAMM Save Editor",16);__imp_ExitProcess(1);}
+ const W*mainClass=wc.name;wc.name=L"YAMcheIconPanel";wc.proc=iconPanelProc;wc.background=0;wc.icon=0;wc.smallIcon=0;if(!__imp_RegisterClassExW(&wc))__imp_ExitProcess(1);
+ win=__imp_CreateWindowExW(0,mainClass,L"YAMche 2.4 - OpenYAMM 3.30",0x00CA0000u,50,35,1230,745,0,0,instance,0);if(!win){__imp_MessageBoxW(0,L"Could not open editor window.",L"YAMM Save Editor",16);__imp_ExitProcess(1);}__imp_ShowWindow(win,1);__imp_UpdateWindow(win);if(!gameLocated)chooseGame();MSG msg;while(__imp_GetMessageW(&msg,0,0,0)>0){__imp_TranslateMessage(&msg);__imp_DispatchMessageW(&msg);}__imp_ExitProcess(0);
 }

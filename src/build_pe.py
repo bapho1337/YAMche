@@ -1,11 +1,12 @@
 """Build a dependency-free Windows x64 desktop executable from the freestanding C source."""
 import struct as s, subprocess as sp, pathlib as p
+from icon_resource import make_resource
 base = p.Path(__file__).resolve().parent
 def run(*a): return sp.check_output(a, cwd=base, text=True)
 run('gcc','-c','gui.c','-o','gui.o','-std=c11','-Os','-fshort-wchar','-ffreestanding','-fno-stack-protector','-fno-asynchronous-unwind-tables','-fno-unwind-tables','-fpie','-mno-red-zone','-fstack-clash-protection')
 dlls = {
  'KERNEL32': 'CloseHandle CreateDirectoryW CreateFileW DeleteFileW ExitProcess FindClose FindFirstFileW FindNextFileW FlushFileBuffers GetCurrentDirectoryW GetEnvironmentVariableW GetFileAttributesW GetFileSizeEx GetModuleFileNameW GetModuleHandleW GetProcessHeap HeapAlloc HeapFree MultiByteToWideChar MoveFileExW ReadFile SetFilePointerEx WideCharToMultiByte WriteFile',
- 'USER32': 'BeginPaint EndPaint GetClientRect InvalidateRect DrawTextW CreateWindowExW DefWindowProcW DispatchMessageW EnableWindow GetMessageW GetWindowTextW LoadCursorW LoadIconW MessageBoxW PostQuitMessage RegisterClassExW SendMessageW SetProcessDPIAware SetWindowTextW ShowWindow TranslateMessage UpdateWindow',
+ 'USER32': 'BeginPaint EndPaint GetClientRect InvalidateRect DrawTextW CreateWindowExW DefWindowProcW DispatchMessageW EnableWindow GetMessageW GetWindowTextW LoadCursorW LoadIconW LoadImageW MessageBoxW PostQuitMessage RegisterClassExW SendMessageW SetProcessDPIAware SetWindowTextW ShowWindow TranslateMessage UpdateWindow',
  'GDI32': 'GetStockObject StretchDIBits SetBkMode SetTextColor SelectObject',
  'SHELL32': 'ShellExecuteW SHBrowseForFolderW SHGetPathFromIDListW',
  'OLE32': 'CoTaskMemFree',
@@ -66,6 +67,9 @@ for i,(d,fs) in enumerate(dlls.items()):
 assert pos<=len(dat)
 def align(x,n):return (x+n-1)&~(n-1)
 fa=512;sa=4096
+res_rva=align(max(r+z for _,r,z,_,_ in sections),sa)
+resources=make_resource((base.parent/'assets'/'YAMche.ico').read_bytes(),res_rva)
+sections.append(['.rsrc',res_rva,len(resources),resources,0x40000040])
 headers=align(128+4+20+240+40*len(sections),fa)
 dos=bytearray(128);dos[:2]=b'MZ';s.pack_into('<I',dos,60,128)
 coff=s.pack('<HHIIIHH',0x8664,len(sections),0,0,0,240,0x23)
@@ -79,6 +83,7 @@ put('III',56,align(max(r+z for n,r,z,d,f in sections),sa),headers,0)
 put('HH',68,2,0x100)
 put('QQQQII',72,8*1024*1024,64*1024,1024*1024,4096,0,16)
 put('II',120,rva('imp_start'),20*(len(dlls)+1))
+put('II',128,res_rva,len(resources))
 put('II',208,rva('iat_start'),sym['iat_end']-sym['iat_start'])
 raw=bytearray();tab=bytearray();start=headers
 for name,rva_,sz,dat_,flags_ in sections:

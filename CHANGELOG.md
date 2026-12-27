@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4 original desktop crest
+
+- Original gold shield, sapphire, crossed sword and staff icon inspired by retro fantasy RPGs.
+- Embedded multi-resolution Windows icon (16, 24, 32, 48, 64, 128 and 256 px); used for the main window and taskbar.
+- Standalone ICO, transparent PNG, icon regeneration tool, and PE resource regression test.
+
 ## 2.3 optional in-place save overwrite
 
 - Overwrite current save replaces the selected file only after an explicit confirmation naming the file; No is the default.

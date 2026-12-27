@@ -5,6 +5,7 @@ import os, subprocess, tempfile, zlib, random
 root=Path(__file__).resolve().parent.parent
 os.chdir(root)
 subprocess.run(["python3","tests/fixture.py"],check=True)
+subprocess.run(["python3","tests/test_icon_resource.py"],check=True)
 with tempfile.TemporaryDirectory() as dest:
     d=Path(dest)
     for name in ("test","test_catalog","test_zip","test_images","test_bulk","test_overwrite"):
