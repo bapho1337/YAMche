@@ -1,0 +1,14 @@
+YAMche 2.0 public preview | OpenYAMM 3.30 | Windows x64
+
+1. Make a manual OpenYAMM save and close the game.
+2. Run YAMche.exe from any folder.
+3. Choose OpenYAMM's game folder if prompted. It must contain saves.
+4. Choose the save and party member, then edit as desired.
+5. Click Save edited copy. Load the new -edited-N.oysav in the game.
+The original is never overwritten; a backup is also made in YAMMEditor\Backups.
+
+Preview build; synthetic regression tests passed, real Windows runtime test pending.
+The executable is unsigned. Verify the SHA-256 checksum and use trusted downloads only.
+Game content assets and mods are not included. Mod and MAW items require appropriate enabled content.
+
+Project and source: https://github.com/bapho1337/YAMche

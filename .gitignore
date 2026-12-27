@@ -1,0 +1,5 @@
+src/*.o
+src/*.elf
+src/imports.s
+tests/fixture.oysav
+__pycache__/

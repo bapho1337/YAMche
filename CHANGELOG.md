@@ -1,0 +1,14 @@
+# Changelog
+
+## 2.0 public preview
+
+- Native standalone Win64 save editor for OpenYAMM 3.30.
+- Portable game-folder detection and folder chooser; remembers selection locally.
+- Interactive 14 × 9 inventory, search, placement checks, auto-fit, relocation and removal.
+- Item and skill editing; individual spell checkboxes.
+- Local item/spell table and supported mod readers; archive-based icon size detection.
+- MAW legendary-affix and rarity support; separate edited copies and original backups.
+- Strict save-version validation and re-parsing before writing.
+- Source, synthetic regression tests, checksum and downloadable executable.
+
+Windows runtime testing is pending. Public builds read item and spell names/definitions from users' installed content instead of distributing imported tables.
