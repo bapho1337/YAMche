@@ -4,7 +4,7 @@ base = p.Path(__file__).resolve().parent
 def run(*a): return sp.check_output(a, cwd=base, text=True)
 run('gcc','-c','gui.c','-o','gui.o','-std=c11','-Os','-fshort-wchar','-ffreestanding','-fno-stack-protector','-fno-asynchronous-unwind-tables','-fno-unwind-tables','-fpie','-mno-red-zone','-fstack-clash-protection')
 dlls = {
- 'KERNEL32': 'CloseHandle CreateDirectoryW CreateFileW DeleteFileW ExitProcess FindClose FindFirstFileW FindNextFileW FlushFileBuffers GetCurrentDirectoryW GetEnvironmentVariableW GetFileAttributesW GetFileSizeEx GetModuleFileNameW GetModuleHandleW GetProcessHeap HeapAlloc HeapFree MultiByteToWideChar ReadFile SetFilePointerEx WideCharToMultiByte WriteFile',
+ 'KERNEL32': 'CloseHandle CreateDirectoryW CreateFileW DeleteFileW ExitProcess FindClose FindFirstFileW FindNextFileW FlushFileBuffers GetCurrentDirectoryW GetEnvironmentVariableW GetFileAttributesW GetFileSizeEx GetModuleFileNameW GetModuleHandleW GetProcessHeap HeapAlloc HeapFree MultiByteToWideChar MoveFileExW ReadFile SetFilePointerEx WideCharToMultiByte WriteFile',
  'USER32': 'BeginPaint EndPaint GetClientRect InvalidateRect DrawTextW CreateWindowExW DefWindowProcW DispatchMessageW EnableWindow GetMessageW GetWindowTextW LoadCursorW LoadIconW MessageBoxW PostQuitMessage RegisterClassExW SendMessageW SetProcessDPIAware SetWindowTextW ShowWindow TranslateMessage UpdateWindow',
  'GDI32': 'GetStockObject StretchDIBits SetBkMode SetTextColor SelectObject',
  'SHELL32': 'ShellExecuteW SHBrowseForFolderW SHGetPathFromIDListW',

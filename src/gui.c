@@ -1,5 +1,6 @@
 #define _WIN32 1
 #include "core.c"
+#include "save_transaction.h"
 #include "catalog.h"
 #define WINAPI API
 typedef long long LRESULT;typedef unsigned long long WPARAM;typedef long long LPARAM;
@@ -42,6 +43,7 @@ extern int (API *__imp_FindNextFileW)(H,FIND*);
 extern int (API *__imp_FindClose)(H);
 extern unsigned (API *__imp_GetFileAttributesW)(const W*);
 extern int (API *__imp_DeleteFileW)(const W*);
+extern int (API *__imp_MoveFileExW)(const W*,const W*,unsigned);
 extern int (API *__imp_FlushFileBuffers)(H);
 extern unsigned (API *__imp_GetLastError)(void);
 extern int (API *__imp_MultiByteToWideChar)(unsigned,unsigned,const char*,int,W*,int);
@@ -92,7 +94,7 @@ extern H (API *__imp_ShellExecuteW)(H,const W*,const W*,const W*,const W*,int);
 static W GAME[600],SAVE_DIR[600],TOOL_DIR[600],BACKUP_DIR[600],configFile[600];
 static int gameLocated=0;
 static W currentPath[600],sourceName[260];
-static H instance,win,savePicker,partyList,fieldList,editBox,statusLabel,heading,fieldHint,saveButton,presetButton,applyButton,refreshButton;
+static H instance,win,savePicker,partyList,fieldList,editBox,statusLabel,heading,fieldHint,saveButton,overwriteButton,presetButton,applyButton,refreshButton;
 static H categoryButtons[7];
 static H skillLevel,skillMastery;static H spellChecks[36],spellPrev,spellNext,spellPageLabel,spellAll,spellNone,spellLearnAll;static int spellPage=0;static unsigned pageSpell[36];
 static H gridView,previewView,itemSearch,itemFilter,itemPicker,dimW,dimH,itemQty,itemTier,itemAffix,itemInfo,gridInfo,addHere,autoAdd,moveItem,delItem,customItem,propertiesButton,catalogInfo,invLabels[9];
@@ -134,7 +136,8 @@ static void detectGame(void){configPath();W p[600];unsigned n=__imp_GetModuleFil
  n=__imp_GetCurrentDirectoryW(600,p);if(n&&n<599&&chooseRoot(p))return;
  if(configFile[0]){size_t z=0;B*b=loadFile(configFile,&z);if(b){if(z>=4&&z<=1200&&z%2==0&&rd(b+z-2,2)==0)chooseRoot((const W*)b);release(b);}}
 }
-static void mark(void){dirty=1;status("Edited values are pending. Save a separate copy to keep the original safe.");__imp_EnableWindow(saveButton,1);}
+static void saveControls(void){__imp_EnableWindow(saveButton,ready&&dirty);__imp_EnableWindow(overwriteButton,ready&&dirty);}
+static void mark(void){dirty=1;status("Unsaved edits: choose Save edited copy or confirm Overwrite current save.");saveControls();}
 static void row(int type,Field*f,int ix,unsigned id,const char*n,const char*v){if(rowCount>=18000)return;Row*r=&rows[rowCount++];r->type=type;r->f=f;r->ix=ix;r->id=id;cp(r->name,n,sizeof r->name);char x[450];cp(x,n,sizeof x);app(x,"   =   ",sizeof x);app(x,v,sizeof x);listAdd(fieldList,x,LB_ADDSTRING);}
 static void frow(const char*n,Field*f,int ro){char v[256];valueText(f,v);row(ro?ACT_RO:ACT_FIELD,f,0,0,n,v);}
 static void skillRow(Character*c,const char*k){int i=skillIndex(c,k);char v[80],n[32];if(i<0)cp(v,"0,0 (unlearned)",sizeof v);else{ustr(c->skills[i].level,v);app(v,",",sizeof v);ustr(c->skills[i].mastery,n);app(v,n,sizeof v);}row(ACT_SKILL,0,i,0,k,v);}
@@ -171,17 +174,62 @@ static void preset(void){if(!ready)return;if(selected<0){setNum(&doc.party[0],10
 static void scan(void){saveCount=0;__imp_SendMessageW(savePicker,CB_RESETCONTENT,0,0);if(!gameLocated)return;FIND fd;W pattern[600];pathJoin(pattern,SAVE_DIR,L"*.oysav");H h=__imp_FindFirstFileW(pattern,&fd);if(h!=INVALID){do{if(!(fd.attrs&16)&&saveCount<512){SaveEnt*e=&saves[saveCount++];wcopy(e->name,fd.name,260);e->time=((U64)fd.write.hi<<32)|fd.write.lo;}}while(__imp_FindNextFileW(h,&fd));__imp_FindClose(h);}
  for(int i=1;i<saveCount;i++){SaveEnt e=saves[i];int j=i;while(j&&saves[j-1].time<e.time){saves[j]=saves[j-1];j--;}saves[j]=e;}__imp_SendMessageW(savePicker,CB_RESETCONTENT,0,0);for(int i=0;i<saveCount;i++)__imp_SendMessageW(savePicker,CB_ADDSTRING,0,(LPARAM)saves[i].name);if(saveCount)__imp_SendMessageW(savePicker,CB_SETCURSEL,0,0);
 }
-static void closeDoc(void){B*b=doc.b;freeDoc(&doc);release(b);clearPatches();ready=0;dirty=0;}
-static void openSelected(int ask){int i=(int)__imp_SendMessageW(savePicker,CB_GETCURSEL,0,0);if(i<0||i>=saveCount)return;if(ask&&dirty&&!yes("Discard the pending edits and load this save?"))return;
- closeDoc();pathJoin(currentPath,SAVE_DIR,saves[i].name);wcopy(sourceName,saves[i].name,260);size_t n;B*b=loadFile(currentPath,&n);if(!b){status("Couldn't read save file. Close OpenYAMM and refresh.");fillParty();fillRows();return;}
- if(!parse(&doc,b,n)){char e[400];cp(e,doc.error,sizeof e);closeDoc();status(e);err(e);fillParty();fillRows();return;}ready=1;selected=-1;selectedItem=-1;gx=gy=0;category=0;spellPage=0;fillParty();fillRows();__imp_EnableWindow(saveButton,0);char s[400];cp(s,"Loaded latest save automatically | Map: ",sizeof s);app(s,doc.map,sizeof s);app(s," | Original stays unchanged",sizeof s);status(s);}
-static void makeEditedSave(void){if(!ready||!dirty)return;size_t n=0;B*b=edited(&doc,&n);if(!b){err("Could not serialize edited data.");return;}Doc test;if(!parse(&test,b,n)){char e[400];cp(e,"Output rejected: ",sizeof e);app(e,test.error,sizeof e);freeDoc(&test);release(b);err(e);return;}int valid=test.active==doc.active&&test.nc==doc.nc&&eq(test.map,doc.map);for(size_t j=0;valid&&j<doc.nc;j++){Character*a=doc.chars+j,*v=test.chars+j;if(a->ni!=v->ni||a->ns!=v->ns||a->nsp!=v->nsp)valid=0;for(size_t k=0;valid&&k<a->ni;k++)for(int m=0;m<17;m++)if(a->items[k].f[m].value!=v->items[k].f[m].value)valid=0;}if(!valid){freeDoc(&test);release(b);err("Output failed party and map verification.");return;}freeDoc(&test);
+static void closeDoc(void){B*b=doc.b;freeDoc(&doc);release(b);clearPatches();ready=0;dirty=0;saveControls();}
+static void openSelected(int ask){int i=(int)__imp_SendMessageW(savePicker,CB_GETCURSEL,0,0);if(i<0||i>=saveCount)return;if(ask&&dirty&&!yes("Discard the pending edits and load this save?")){for(int j=0;j<saveCount;j++)if(weq(saves[j].name,sourceName)){__imp_SendMessageW(savePicker,CB_SETCURSEL,j,0);break;}return;}
+ closeDoc();if(wlen(SAVE_DIR)+1+wlen(saves[i].name)>=600){err("Save path is too long.");fillParty();fillRows();return;}pathJoin(currentPath,SAVE_DIR,saves[i].name);wcopy(sourceName,saves[i].name,260);size_t n;B*b=loadFile(currentPath,&n);if(!b){status("Couldn't read save file. Close OpenYAMM and refresh.");fillParty();fillRows();return;}
+ if(!parse(&doc,b,n)){char e[400];cp(e,doc.error,sizeof e);closeDoc();status(e);err(e);fillParty();fillRows();return;}ready=1;selected=-1;selectedItem=-1;gx=gy=0;category=0;spellPage=0;fillParty();fillRows();saveControls();char s[400];cp(s,"Loaded latest save automatically | Map: ",sizeof s);app(s,doc.map,sizeof s);app(s," | Original stays unchanged",sizeof s);status(s);}
+/* Verify the precise bytes of a file without allocating another full save. */
+static int equalBytes(const B*a,const B*b,size_t n){for(size_t i=0;i<n;i++)if(a[i]!=b[i])return 0;return 1;}
+static int fileMatches(H f,const B*bytes,size_t n){long long size=0;if(!__imp_GetFileSizeEx(f,&size)||size<0||(U64)size!=n)return 0;B*buf=alloc(65536);if(!buf)return 0;int ok=1;for(size_t p=0;p<n;){size_t len=n-p>65536?65536:n-p;if(!readAt(f,p,buf,len)||!equalBytes(buf,bytes+p,len)){ok=0;break;}p+=len;}release(buf);return ok;}
+static int pathMatches(const W*path,const B*bytes,size_t n){H f=__imp_CreateFileW(path,0x80000000u,1|4,0,3,0x80,0);if(f==INVALID)return 0;int ok=fileMatches(f,bytes,n);__imp_CloseHandle(f);return ok;}
+typedef struct{const W*source,*backup,*stage;H lock;} WinSave;
+static int winSourceMatches(void*ctx,const B*b,size_t n){WinSave*t=ctx;return fileMatches(t->lock,b,n)&&pathMatches(t->source,b,n);}
+static int winWriteBackup(void*ctx,const B*b,size_t n){WinSave*t=ctx;return writeNew(t->backup,b,n)&&pathMatches(t->backup,b,n);}
+static int winWriteStage(void*ctx,const B*b,size_t n){return writeNew(((WinSave*)ctx)->stage,b,n);}
+static int winStageMatches(void*ctx,const B*b,size_t n){return pathMatches(((WinSave*)ctx)->stage,b,n);}
+static int winReplace(void*ctx){WinSave*t=ctx;/* Windows may refuse to replace an open destination, so release our read lock immediately before the same-directory rename. */__imp_CloseHandle(t->lock);t->lock=INVALID;return __imp_MoveFileExW(t->stage,t->source,1|8);}
+static void winDiscardStage(void*ctx){__imp_DeleteFileW(((WinSave*)ctx)->stage);}
+static int confirmOverwrite(void){
+ W warning[1000];wcopy(warning,L"WARNING: This will permanently replace the selected save file:\r\n\r\n",1000);wapp(warning,currentPath,1000);
+ wapp(warning,L"\r\n\r\nThere is no Undo in YAMche after overwriting. A separate backup of the original will be created before the replacement. Close OpenYAMM before continuing.\r\n\r\nDo you want to overwrite this save?",1000);
+ return __imp_MessageBoxW(win,warning,L"Confirm permanent save overwrite",MB_YESNO|0x30|0x100)==IDYES;
+}
+static int savePaths(int overwrite,W*outName,W*out,W*backupName,W*backup,W*stage){
+ W base[260];wcopy(base,sourceName,260);int len=wlen(base);if(len>=6)base[len-6]=0;if(wlen(base)>200)base[200]=0;
+ for(int k=1;k<10000;k++){W wn[40];char sn[32];ustr(k,sn);wide(sn,wn,40);wcopy(backupName,base,260);wapp(backupName,L"-original-",260);wapp(backupName,wn,260);wapp(backupName,L".oysav",260);if(wlen(BACKUP_DIR)+1+wlen(backupName)>=600)return 0;pathJoin(backup,BACKUP_DIR,backupName);
+ if(__imp_GetFileAttributesW(backup)!=0xffffffffu)continue;
+ if(overwrite){wcopy(outName,sourceName,260);wcopy(out,currentPath,600);W stageName[260];wcopy(stageName,base,260);wapp(stageName,L"-yamche-stage-",260);wapp(stageName,wn,260);wapp(stageName,L".tmp",260);if(wlen(SAVE_DIR)+1+wlen(stageName)>=600)return 0;pathJoin(stage,SAVE_DIR,stageName);if(__imp_GetFileAttributesW(stage)!=0xffffffffu)continue;}
+ else{wcopy(outName,base,260);wapp(outName,L"-edited-",260);wapp(outName,wn,260);wapp(outName,L".oysav",260);if(wlen(SAVE_DIR)+1+wlen(outName)>=600)return 0;pathJoin(out,SAVE_DIR,outName);if(__imp_GetFileAttributesW(out)!=0xffffffffu)continue;}
+ return 1;}return 0;
+}
+static void makeEditedSave(int overwrite){
+ if(!ready||!dirty)return;if(overwrite&&!confirmOverwrite())return;
+ size_t n=0;B*b=edited(&doc,&n);if(!b){err("Could not serialize edited data.");return;}
+ Doc test;if(!parse(&test,b,n)){char e[400];cp(e,"Output rejected: ",sizeof e);app(e,test.error,sizeof e);freeDoc(&test);release(b);err(e);return;}
+ int valid=test.active==doc.active&&test.nc==doc.nc&&eq(test.map,doc.map);
+ for(size_t j=0;valid&&j<doc.nc;j++){Character*a=doc.chars+j,*v=test.chars+j;if(a->ni!=v->ni||a->ns!=v->ns||a->nsp!=v->nsp)valid=0;for(size_t k=0;valid&&k<a->ni;k++)for(int m=0;m<17;m++)if(a->items[k].f[m].value!=v->items[k].f[m].value)valid=0;for(size_t k=0;valid&&k<a->ns;k++)if(!eq(a->skills[k].key,v->skills[k].key)||a->skills[k].level!=v->skills[k].level||a->skills[k].mastery!=v->skills[k].mastery)valid=0;for(size_t k=0;valid&&k<a->nsp;k++)if(a->spells[k]!=v->spells[k])valid=0;}
+ if(!valid){freeDoc(&test);release(b);err("Output failed party and map verification.");return;}
  __imp_CreateDirectoryW(TOOL_DIR,0);__imp_CreateDirectoryW(BACKUP_DIR,0);
- W base[260];wcopy(base,sourceName,260);int len=wlen(base);if(len>=6)base[len-6]=0;if(wlen(base)>220)base[220]=0;W outName[260],backup[600],out[600],backupName[260];int found=0;
- for(int k=1;k<10000;k++){W wn[40];char sn[32];ustr(k,sn);wide(sn,wn,40);wcopy(outName,base,260);wapp(outName,L"-edited-",260);wapp(outName,wn,260);wapp(outName,L".oysav",260);pathJoin(out,SAVE_DIR,outName);wcopy(backupName,base,260);wapp(backupName,L"-original-",260);wapp(backupName,wn,260);wapp(backupName,L".oysav",260);pathJoin(backup,BACKUP_DIR,backupName);if(__imp_GetFileAttributesW(out)==0xffffffffu&&__imp_GetFileAttributesW(backup)==0xffffffffu){found=1;break;}}
- if(!found){release(b);err("No unused output name found.");return;}/* backup saved from the exact original bytes, not a live potentially changed file */
- if(!writeNew(backup,doc.b,doc.n)){release(b);err("Could not create backup. Nothing edited was saved.");return;}
- if(!writeNew(out,b,n)){release(b);err("Could not write edited copy. Original backup remains.");return;}release(b);dirty=0;__imp_EnableWindow(saveButton,0);char name[300],msg[450];narrow(outName,name,300);cp(msg,"Saved: ",sizeof msg);app(msg,name,sizeof msg);app(msg,". Original and separate backup preserved.",sizeof msg);status(msg);W w[512];wide(msg,w,512);__imp_MessageBoxW(win,w,L"Saved successfully",MB_ICONINFORMATION);scan(); }
+ W outName[260],backup[600],out[600],backupName[260],stage[600];const char*error=0;
+ if(!dirExists(BACKUP_DIR)){error="Could not create the backup folder. Nothing was saved.";goto fail;}
+ if(!savePaths(overwrite,outName,out,backupName,backup,stage)){error="No unused backup or output name found.";goto fail;}
+ if(overwrite){
+ unsigned attrs=__imp_GetFileAttributesW(currentPath);if(attrs==0xffffffffu||(attrs&(16|0x400))){error="Selected save is missing, or is a directory or redirected file. Refresh before overwriting.";goto fail;}
+ /* Deny concurrent writers and renames while preparing and verifying the replacement. */
+ H lock=__imp_CreateFileW(currentPath,0x80000000u,1,0,3,0x80,0);
+ if(lock==INVALID){error="The save is busy or unavailable. Close OpenYAMM and refresh before overwriting.";goto fail;}
+ WinSave ctx={currentPath,backup,stage,lock};SaveTransaction txn={&ctx,winSourceMatches,winWriteBackup,winWriteStage,winStageMatches,winReplace,winDiscardStage};
+ SaveResult result=overwriteTransaction(&txn,doc.b,doc.n,b,n);if(ctx.lock!=INVALID)__imp_CloseHandle(ctx.lock);
+ if(result!=SAVE_REPLACED){switch(result){case SAVE_SOURCE_CHANGED:error="The save changed on disk since it was loaded, or could not be verified. Overwrite cancelled. Refresh and try again.";break;case SAVE_BACKUP_FAILED:error="Could not create and verify a backup. The overwrite was cancelled.";break;case SAVE_STAGE_FAILED:error="Could not write the temporary save. The original backup remains.";break;case SAVE_STAGE_INVALID:error="Temporary save verification failed. The original backup remains.";break;default:error="Windows could not replace the save. The original backup remains in YAMMEditor\\Backups. Close OpenYAMM and check the file permissions.";break;}goto fail;}
+ }else{
+ if(!writeNew(backup,doc.b,doc.n)||!pathMatches(backup,doc.b,doc.n)){error="Could not create and verify a backup. Nothing edited was saved.";goto fail;}
+ if(!writeNew(out,b,n)){error="Could not write edited copy. Original backup remains.";goto fail;}if(!pathMatches(out,b,n)){error="Edited copy verification failed. Original backup remains; do not load the unverified copy.";goto fail;}
+ }
+ /* Rebase in-memory state to the verified saved bytes, including all new offsets. */
+ {B*old=doc.b;freeDoc(&doc);release(old);clearPatches();doc=test;dirty=0;ready=1;wcopy(currentPath,out,600);wcopy(sourceName,outName,260);saveControls();scan();for(int i=0;i<saveCount;i++)if(weq(saves[i].name,sourceName)){__imp_SendMessageW(savePicker,CB_SETCURSEL,i,0);break;}fillParty();fillRows();}
+ {W msg[1000];wcopy(msg,overwrite?L"Save overwritten successfully:\r\n":L"Edited copy saved successfully:\r\n",1000);wapp(msg,outName,1000);wapp(msg,L"\r\n\r\nOriginal backup:\r\n",1000);wapp(msg,backup,1000);label(statusLabel,overwrite?"Current save replaced. Original backup preserved.":"Edited copy saved. Original and backup preserved.");__imp_MessageBoxW(win,msg,L"Saved successfully",MB_ICONINFORMATION);}return;
+ fail:freeDoc(&test);release(b);err(error?error:"Save failed.");
+}
 
 #include "advanced_ui.h"
 static void chooseGame(void){if(dirty&&!yes("Discard pending edits and switch game folders?"))return;W display[260],path[600];BROWSE bi={0};bi.owner=win;bi.display=display;bi.title=L"Select the OpenYAMM directory that contains the saves folder.";bi.flags=1;H item=__imp_SHBrowseForFolderW(&bi);if(!item)return;int ok=__imp_SHGetPathFromIDListW(item,path);__imp_CoTaskMemFree(item);if(!ok)return;
@@ -198,17 +246,18 @@ static LRESULT API proc(H h,unsigned m,WPARAM w,LPARAM l){if(m==WM_CREATE){win=h
  applyButton=ctrl(L"BUTTON",L"Apply value",WS_TABSTOP,700,520,130,30,106);
  presetButton=ctrl(L"BUTTON",L"Quick preset",WS_TABSTOP,270,558,290,32,107);
  fieldHint=ctrl(L"STATIC",L"",0,270,600,925,44,0);
- saveButton=ctrl(L"BUTTON",L"Save edited copy",WS_TABSTOP,16,600,240,42,108);
- ctrl(L"BUTTON",L"Open saves directory",WS_TABSTOP,16,650,240,30,109);
- statusLabel=ctrl(L"STATIC",L"Locating recent saves...",0,270,650,925,42,0);__imp_EnableWindow(saveButton,0);__imp_EnableWindow(applyButton,0);setupAdvanced();scan();if(saveCount)openSelected(0);else{pageMode();status(gameLocated?"No .oysav files found. Create a manual save in OpenYAMM first.":"Choose your OpenYAMM folder to get started.");}return 0;}
+ saveButton=ctrl(L"BUTTON",L"Save edited copy",WS_TABSTOP,16,596,240,29,108);
+ overwriteButton=ctrl(L"BUTTON",L"Overwrite current save...",WS_TABSTOP,16,628,240,29,118);
+ ctrl(L"BUTTON",L"Open saves directory",WS_TABSTOP,16,660,240,28,109);
+ statusLabel=ctrl(L"STATIC",L"Locating recent saves...",0,270,650,925,42,0);saveControls();__imp_EnableWindow(applyButton,0);setupAdvanced();scan();if(saveCount)openSelected(0);else{pageMode();status(gameLocated?"No .oysav files found. Create a manual save in OpenYAMM first.":"Choose your OpenYAMM folder to get started.");}return 0;}
  if(m==0x002c){MEASUREITEM*mi=(MEASUREITEM*)l;if(mi&&mi->id==542){mi->height=30;return 1;}}
  if(m==0x002b){DRAWITEM*di=(DRAWITEM*)l;if(di&&di->id==542){paintCatalogChoice(di);return 1;}}
- if(m==WM_COMMAND){int id=(int)(w&0xffff),code=(int)((w>>16)&0xffff);if(id==101&&code==1)openSelected(1);else if(id==102&&code==0){if(!dirty||yes("Discard pending edits and reload newest save?")){scan();if(saveCount)openSelected(0);else status("No saves found.");}}else if(id==103&&code==1){selected=(int)__imp_SendMessageW(partyList,LB_GETCURSEL,0,0)-1;selectedItem=-1;gx=gy=0;spellPage=0;fillRows();}else if(id==104&&code==1)selectRow();else if(id==106&&code==0)applyEdit();else if(id==107&&code==0)preset();else if(id==108&&code==0)makeEditedSave();else if(id==109&&code==0){if(gameLocated)__imp_ShellExecuteW(win,L"open",SAVE_DIR,0,0,1);else chooseGame();}else if(id==117&&code==0)chooseGame();else if(id>=110&&id<=116&&code==0){if(ready){category=id-110;selectedItem=-1;gx=gy=0;spellPage=0;if(selected<0){selected=0;fillParty();}fillRows();}}else advanceCommand(id,code);return 0;}
+ if(m==WM_COMMAND){int id=(int)(w&0xffff),code=(int)((w>>16)&0xffff);if(id==101&&code==1)openSelected(1);else if(id==102&&code==0){if(!dirty||yes("Discard pending edits and reload newest save?")){scan();if(saveCount)openSelected(0);else status("No saves found.");}}else if(id==103&&code==1){selected=(int)__imp_SendMessageW(partyList,LB_GETCURSEL,0,0)-1;selectedItem=-1;gx=gy=0;spellPage=0;fillRows();}else if(id==104&&code==1)selectRow();else if(id==106&&code==0)applyEdit();else if(id==107&&code==0)preset();else if(id==108&&code==0)makeEditedSave(0);else if(id==118&&code==0)makeEditedSave(1);else if(id==109&&code==0){if(gameLocated)__imp_ShellExecuteW(win,L"open",SAVE_DIR,0,0,1);else chooseGame();}else if(id==117&&code==0)chooseGame();else if(id>=110&&id<=116&&code==0){if(ready){category=id-110;selectedItem=-1;gx=gy=0;spellPage=0;if(selected<0){selected=0;fillParty();}fillRows();}}else advanceCommand(id,code);return 0;}
  if(m==WM_CLOSE){if(dirty&&!yes("Close without saving pending changes?"))return 0;}if(m==WM_DESTROY){closeDoc();__imp_PostQuitMessage(0);return 0;}return __imp_DefWindowProcW(h,m,w,l);}
 void API entry(void){
  __imp_SetProcessDPIAware();instance=__imp_GetModuleHandleW(0);
  detectGame();
  WCLASS wc={0};wc.cbSize=sizeof wc;wc.proc=proc;wc.instance=instance;wc.cursor=__imp_LoadCursorW(0,(const W*)(intptr_t)32512);wc.icon=__imp_LoadIconW(0,(const W*)(intptr_t)32512);wc.background=(H)(intptr_t)16;wc.name=L"YAMMNativeEditor243";if(!__imp_RegisterClassExW(&wc)){__imp_MessageBoxW(0,L"Could not initialize window.",L"YAMM Save Editor",16);__imp_ExitProcess(1);}
  const W*mainClass=wc.name;wc.name=L"YAMcheIconPanel";wc.proc=iconPanelProc;wc.background=0;wc.icon=0;if(!__imp_RegisterClassExW(&wc))__imp_ExitProcess(1);
- win=__imp_CreateWindowExW(0,mainClass,L"YAMche 2.2 - OpenYAMM 3.30",0x00CA0000u,50,35,1230,745,0,0,instance,0);if(!win){__imp_MessageBoxW(0,L"Could not open editor window.",L"YAMM Save Editor",16);__imp_ExitProcess(1);}__imp_ShowWindow(win,1);__imp_UpdateWindow(win);if(!gameLocated)chooseGame();MSG msg;while(__imp_GetMessageW(&msg,0,0,0)>0){__imp_TranslateMessage(&msg);__imp_DispatchMessageW(&msg);}__imp_ExitProcess(0);
+ win=__imp_CreateWindowExW(0,mainClass,L"YAMche 2.3 - OpenYAMM 3.30",0x00CA0000u,50,35,1230,745,0,0,instance,0);if(!win){__imp_MessageBoxW(0,L"Could not open editor window.",L"YAMM Save Editor",16);__imp_ExitProcess(1);}__imp_ShowWindow(win,1);__imp_UpdateWindow(win);if(!gameLocated)chooseGame();MSG msg;while(__imp_GetMessageW(&msg,0,0,0)>0){__imp_TranslateMessage(&msg);__imp_DispatchMessageW(&msg);}__imp_ExitProcess(0);
 }

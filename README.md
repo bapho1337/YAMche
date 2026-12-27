@@ -4,7 +4,7 @@ A standalone, unofficial Windows save editor for [OpenYAMM](https://github.com/p
 
 ## Download
 
-**[Download YAMche 2.2 for Windows (ZIP)](https://github.com/bapho1337/YAMche/raw/refs/heads/main/downloads/YAMche-2.2-win64.zip)**
+**[Download YAMche 2.3 for Windows (ZIP)](https://github.com/bapho1337/YAMche/raw/refs/heads/main/downloads/YAMche-2.3-win64.zip)**
 
 [Portable EXE](https://github.com/bapho1337/YAMche/raw/refs/heads/main/downloads/YAMche.exe) · [SHA-256 checksums](downloads/SHA256SUMS.txt) · [Source](src/) · [Changelog](CHANGELOG.md)
 
@@ -16,9 +16,9 @@ A standalone, unofficial Windows save editor for [OpenYAMM](https://github.com/p
 2. Extract the ZIP and run `YAMche.exe`.
 3. If the game is not found automatically, choose the OpenYAMM folder containing `saves`. YAMche remembers this choice locally.
 4. Choose a save and party member. Edit the attributes, skills, spells, conditions, equipment or inventory.
-5. Click **Save edited copy**. Launch the game and load the newly named `-edited-N.oysav` save.
+5. Click **Save edited copy** to create a new `-edited-N.oysav` save, or **Overwrite current save...** to replace the selected file after an explicit confirmation. Launch the game and load the saved file.
 
-Original saves are not overwritten. A separate exact backup is made inside `YAMMEditor/Backups` in the chosen game folder before writing an edited copy.
+Both save options create an exact original backup in `YAMMEditor/Backups`. Overwrite warns that the selected file is permanently replaced and defaults to No. It refuses to overwrite a save whose on-disk bytes no longer match the loaded save, verifies the backup and staged file, then performs a same-directory replacement. Always close the game first. To restore a backup manually, copy its contents back to the original save filename after closing the game and editor.
 
 ## Features
 
@@ -52,7 +52,7 @@ python3 src/build_pe.py
 python3 tests/run_tests.py
 ```
 
-The build produces `downloads/YAMche.exe`. The standalone Win32 program is compiled from freestanding C and assembled into a Windows PE32+ executable by the included build script. The synthetic tests exercise byte-preserving edits, inventory collision and placement, MAW legendary item fields, table parsing, ZIP DEFLATE decoding, synthetic PNG/BMP/DDS decoding, alpha compositing, and bulk skill/spell round trips, repeated use and capacity limits.
+The build produces `downloads/YAMche.exe`. The standalone Win32 program is compiled from freestanding C and assembled into a Windows PE32+ executable by the included build script. The synthetic tests exercise byte-preserving edits, inventory collision and placement, MAW legendary item fields, table parsing, ZIP DEFLATE decoding, synthetic PNG/BMP/DDS decoding, alpha compositing, bulk skill/spell round trips, repeated use and capacity limits, and the overwrite transaction’s success and failure paths. Windows file-sharing and replacement behavior still requires a native runtime test.
 
 ## License and credits
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3 optional in-place save overwrite
+
+- Overwrite current save replaces the selected file only after an explicit confirmation naming the file; No is the default.
+- Exact original backup, original-byte change detection, verified temporary output, and same-directory replacement.
+- Save edited copy remains available; both options rebase the editor to the successfully saved file.
+- Transaction failure-path tests cover stale sources, backup/staging/validation failures and replacement failure.
+
 ## 2.2 bulk skills and spells
 
 - Max ALL skills learns missing catalog skills and raises all existing skills to level 1000 / Grandmaster; preserves levels already above 1000.
