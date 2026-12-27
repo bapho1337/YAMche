@@ -1,5 +1,10 @@
 # Changelog
 
+## Security review (27 December 2026)
+
+- Direct binary downloads suspended after reported Microsoft Defender Wacatac.B!ml detections in 2.2 and 2.5. Investigation remains open.
+- Source, icons and hashes retained; a conventional review-only MinGW-w64 build path has been added. No new executable is being distributed.
+
 ## 2.5 skill-level compatibility fix
 
 - Hard cap all editable skill levels at 64; Max ALL skills sets every catalog and existing skill to exactly 64 / Grandmaster.

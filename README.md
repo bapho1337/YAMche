@@ -4,23 +4,14 @@
 
 A standalone, unofficial Windows save editor for [OpenYAMM](https://github.com/pjasicek/openyamm) 3.30 (save format 243), inspired by classic Might and Magic character editors.
 
-## Download
+## Security notice — binary downloads paused
 
-**[Download YAMche 2.5 for Windows (ZIP)](https://github.com/bapho1337/YAMche/raw/refs/heads/main/downloads/YAMche-2.5-win64.zip)**
+> [!CAUTION]
+> Microsoft Defender reported `Trojan:Script/Wacatac.B!ml` for versions 2.2 and 2.5 on 27 December 2026. This is a broad heuristic detection that can include false positives, but we have not established that these files are safe. **Do not download, restore from quarantine, or run previous YAMche binaries while the investigation is open.** Keep antivirus protection enabled.
 
-[Portable EXE](https://github.com/bapho1337/YAMche/raw/refs/heads/main/downloads/YAMche.exe) · [Standalone Windows icon](assets/YAMche.ico) · [SHA-256 checksums](downloads/SHA256SUMS.txt) · [Source](src/) · [Changelog](CHANGELOG.md)
+Precompiled EXE and ZIP downloads have been suspended on the default branch. Source code, the original project icon, and historical checksums remain available for inspection. See [security review status](SECURITY.md). Previous commits may still contain historical binaries; do not use them.
 
-64-bit Windows. No installation, administrator permissions, Python, browser, or extra runtime required for the compiled editor.
-
-### Quick start
-
-1. Make a manual save in OpenYAMM 3.30 and close the game.
-2. Extract the ZIP and run `YAMche.exe`.
-3. If the game is not found automatically, choose the OpenYAMM folder containing `saves`. YAMche remembers this choice locally.
-4. Choose a save and party member. Edit the attributes, skills, spells, conditions, equipment or inventory.
-5. Click **Save edited copy** to create a new `-edited-N.oysav` save, or **Overwrite current save...** to replace the selected file after an explicit confirmation. Launch the game and load the saved file.
-
-Both save options create an exact original backup in `YAMMEditor/Backups`. Overwrite warns that the selected file is permanently replaced and defaults to No. It refuses to overwrite a save whose on-disk bytes no longer match the loaded save, verifies the backup and staged file, then performs a same-directory replacement. Always close the game first. To restore a backup manually, copy its contents back to the original save filename after closing the game and editor.
+[Source](src/) · [Original icon](assets/YAMche.ico) · [Historical SHA-256 checksums](downloads/SHA256SUMS.txt) · [Changelog](CHANGELOG.md)
 
 ## Features
 
@@ -43,19 +34,20 @@ This is a **preview build**, targeted specifically at OpenYAMM 3.30, `.oysav` fo
 - The inventory grid uses local item artwork fitted to each item’s actual occupied rectangle. The catalog shows thumbnails and a larger preview. Art is decoded on demand from installed PNG, BMP and supported DDS files (loose files or ZIP archives), with a bounded cache. Unsupported or missing images fall back to numeric IDs in the grid; the catalog retains item names. If a footprint cannot be verified, the editor asks you to confirm the width and height.
 - Skill levels are strictly capped at 64 to avoid the reported game issues with the old 1,000 preset. Older saves with higher levels can still be opened. **Repair skills >64 (all characters)** reduces only excessive levels after confirmation, preserving mastery and lower levels; both save options require repairing over-limit skills first. The Max ALL skills and Learn ALL spells buttons otherwise affect only the selected character. Class, spell and world restrictions remain in the game. Added quest items do not change quest flags or trigger quest events.
 - MAW rarity and legendary affixes require saved MAW ruleset data. Mod/world items require the relevant content to be installed and enabled. Unknown manual IDs may be removed by the game.
-- The native executable is unsigned. Review the source, verify the SHA-256 checksum, and only run binaries you trust. Windows may display a warning for unsigned downloads.
+- Binary distribution is paused. A matching checksum establishes file identity, not safety. Do not bypass any Defender detection.
 - If the editor cannot find a table, item names may be unavailable; use known game IDs, or report the installed asset layout so the reader can be improved.
 
-## Build from source
+## Source review and tests
 
-From a Linux x86-64 system with Python 3, GCC and GNU binutils installed:
+The original editor used a hand-assembled PE build and was unsigned. A conventional MinGW-w64 build script has been added for security review, with standard Windows CRT startup, linker mitigations, and a standard resource compiler. See `src/build_standard.py`. Review builds are not public releases and should not be run on personal computers while the detection is unresolved.
+
+Source-only regression tests can be run without executing a Windows binary:
 
 ```sh
-python3 src/build_pe.py
 python3 tests/run_tests.py
 ```
 
-The build produces `downloads/YAMche.exe`. The standalone Win32 program is compiled from freestanding C and assembled into a Windows PE32+ executable by the included build script. The synthetic tests exercise byte-preserving edits, inventory collision and placement, MAW legendary item fields, table parsing, ZIP DEFLATE decoding, synthetic PNG/BMP/DDS decoding, alpha compositing, bulk skill/spell round trips, repeated use and capacity limits, and the overwrite transaction’s success and failure paths. Windows file-sharing and replacement behavior still requires a native runtime test. The icon test verifies the exact seven icon sizes in the executable’s PE resource directory. To regenerate the ICO from the included PNG, optionally install Pillow and run `python3 tools/make_icon.py` before building.
+The test suite covers save serialization, inventory placement, bulk changes, the 64 skill cap, backup transactions, and asset parsing. Set `YAMCHE_TEST_EXE` to an isolated review-build path to check the executable’s icon resources without executing it. The legacy PE builder remains in source history for reproduction, not distribution.
 
 ## License and credits
 

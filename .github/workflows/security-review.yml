@@ -1,0 +1,28 @@
+name: Source build and security review checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install conventional Windows cross-toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64
+      - name: Compile unreleased review binary
+        run: python3 src/build_standard.py
+      - name: Run source tests and verify Windows icon resources
+        env:
+          YAMCHE_TEST_EXE: build/YAMche-review.exe
+        run: python3 tests/run_tests.py
+      - name: Inspect executable imports and security flags
+        run: |
+          x86_64-w64-mingw32-objdump -p build/YAMche-review.exe
+          sha256sum build/YAMche-review.exe
+      # Review-only: intentionally no artifact upload or release publication.

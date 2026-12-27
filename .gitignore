@@ -3,3 +3,7 @@ src/*.elf
 src/imports.s
 tests/fixture.oysav
 __pycache__/
+
+build/
+downloads/*.exe
+downloads/*.zip

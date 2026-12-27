@@ -10,8 +10,12 @@ extern H (API *__imp_HeapAlloc)(H,unsigned long long,unsigned long long);
 extern int (API *__imp_HeapFree)(H,unsigned long long,H);
 static void *alloc(size_t n){return __imp_HeapAlloc(__imp_GetProcessHeap(),8,n?n:1);}
 static void release(void*p){if(p)__imp_HeapFree(__imp_GetProcessHeap(),0,p);}
+#ifdef YAMCHE_STANDARD_TOOLCHAIN
+#include <string.h>
+#else
 void *memcpy(void*d,const void*s,size_t n){unsigned char*a=d;const unsigned char*b=s;while(n--)*a++=*b++;return d;}
 void *memset(void*d,int c,size_t n){unsigned char*a=d;while(n--)*a++=(unsigned char)c;return d;}
+#endif
 #else
 #include <stdlib.h>
 #include <string.h>

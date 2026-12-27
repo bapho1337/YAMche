@@ -263,3 +263,8 @@ void API entry(void){
  const W*mainClass=wc.name;wc.name=L"YAMcheIconPanel";wc.proc=iconPanelProc;wc.background=0;wc.icon=0;wc.smallIcon=0;if(!__imp_RegisterClassExW(&wc))__imp_ExitProcess(1);
  win=__imp_CreateWindowExW(0,mainClass,L"YAMche 2.5 - OpenYAMM 3.30",0x00CA0000u,50,35,1230,745,0,0,instance,0);if(!win){__imp_MessageBoxW(0,L"Could not open editor window.",L"YAMM Save Editor",16);__imp_ExitProcess(1);}__imp_ShowWindow(win,1);__imp_UpdateWindow(win);if(!gameLocated)chooseGame();MSG msg;while(__imp_GetMessageW(&msg,0,0,0)>0){__imp_TranslateMessage(&msg);__imp_DispatchMessageW(&msg);}__imp_ExitProcess(0);
 }
+
+#ifdef YAMCHE_STANDARD_TOOLCHAIN
+/* Conventional CRT startup and linker; no custom PE entrypoint in review builds. */
+int main(void){entry();return 0;}
+#endif
