@@ -9,9 +9,11 @@ A standalone, unofficial Windows save editor for [OpenYAMM](https://github.com/p
 > [!CAUTION]
 > Microsoft Defender reported `Trojan:Script/Wacatac.B!ml` for versions 2.2 and 2.5 on 27 December 2026. This is a broad heuristic detection that can include false positives, but we have not established that these files are safe. **Do not download, restore from quarantine, or run previous YAMche binaries while the investigation is open.** Keep antivirus protection enabled.
 
-Precompiled EXE and ZIP downloads have been suspended on the default branch. Source code, the original project icon, and historical checksums remain available for inspection. See [security review status](SECURITY.md). Previous commits may still contain historical binaries; do not use them.
+Precompiled EXE downloads and ZIP archives containing executables have been suspended on the default branch. Source code, the original project icon, and historical checksums remain available for inspection. See [security review status](SECURITY.md). Previous commits may still contain historical binaries; do not use them.
 
-[Source](src/) · [Original icon](assets/YAMche.ico) · [Historical SHA-256 checksums](downloads/SHA256SUMS.txt) · [Changelog](CHANGELOG.md)
+**[Download the current source-only ZIP](https://github.com/bapho1337/YAMche/archive/refs/heads/main.zip)** (for inspection; no executable, game assets, mods, or saves).
+
+[Source](src/) · [Original icon](assets/YAMche.ico) · [Historical SHA-256 checksums](downloads/SHA256SUMS.txt) · [Changelog](CHANGELOG.md) · [Lost game folder or saves?](RECOVERY.md)
 
 ## Features
 

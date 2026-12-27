@@ -1,3 +1,8 @@
 YAMche — SECURITY REVIEW IN PROGRESS
 
 Binary downloads are temporarily suspended after Microsoft Defender detections. Do not run or restore earlier binaries; keep antivirus protection enabled. See SECURITY.md in the repository for details.
+
+Source-only archive (for inspection):
+https://github.com/bapho1337/YAMche/archive/refs/heads/main.zip
+
+If your game or saves have disappeared, do not reinstall onto the affected drive until you have attempted recovery. See RECOVERY.md.
