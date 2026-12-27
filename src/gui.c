@@ -6,6 +6,20 @@ typedef long long LRESULT;typedef unsigned long long WPARAM;typedef long long LP
 typedef struct{unsigned lo,hi;} FT;
 typedef struct{unsigned attrs;FT creation,access,write;unsigned sizehi,sizelo,res0,res1;W name[260],alternate[14];} FIND;
 typedef struct{int x,y;} POINT;
+typedef struct{int left,top,right,bottom;} RECT;
+typedef struct{H hdc;int erase;RECT rect;int restore,incUpdate;B reserved[32];} PAINT;
+typedef struct{unsigned type,id,item,action,state;H hwnd,dc;RECT rect;U64 data;} DRAWITEM;
+typedef struct{unsigned type,id,item,width,height;U64 data;} MEASUREITEM;
+typedef struct{unsigned size;int width,height;unsigned short planes,bits;unsigned compression,imageSize;int xp,yp;unsigned used,important;} BITMAPINFO;
+extern H (API *__imp_BeginPaint)(H,PAINT*);
+extern int (API *__imp_EndPaint)(H,const PAINT*);
+extern int (API *__imp_GetClientRect)(H,RECT*);
+extern int (API *__imp_InvalidateRect)(H,const RECT*,int);
+extern int (API *__imp_DrawTextW)(H,const W*,int,RECT*,unsigned);
+extern int (API *__imp_StretchDIBits)(H,int,int,int,int,int,int,int,int,const void*,const BITMAPINFO*,unsigned,unsigned);
+extern int (API *__imp_SetBkMode)(H,int);
+extern unsigned (API *__imp_SetTextColor)(H,unsigned);
+extern H (API *__imp_SelectObject)(H,H);
 typedef struct{H hwnd;unsigned msg;WPARAM wp;LPARAM lp;unsigned time;POINT pt;unsigned priv;} MSG;
 typedef LRESULT (API *WndProc)(H,unsigned,WPARAM,LPARAM);
 typedef struct{unsigned cbSize,style;WndProc proc;int clsExtra,wndExtra;H instance,icon,cursor,background;const W *menu,*name;H smallIcon;} WCLASS;
@@ -81,7 +95,7 @@ static W currentPath[600],sourceName[260];
 static H instance,win,savePicker,partyList,fieldList,editBox,statusLabel,heading,fieldHint,saveButton,presetButton,applyButton,refreshButton;
 static H categoryButtons[7];
 static H skillLevel,skillMastery;static H spellChecks[36],spellPrev,spellNext,spellPageLabel,spellAll,spellNone;static int spellPage=0;static unsigned pageSpell[36];
-static H grid[126],itemSearch,itemFilter,itemPicker,dimW,dimH,itemQty,itemTier,itemAffix,itemInfo,gridInfo,addHere,autoAdd,moveItem,delItem,customItem,propertiesButton,catalogInfo,invLabels[9];
+static H gridView,previewView,itemSearch,itemFilter,itemPicker,dimW,dimH,itemQty,itemTier,itemAffix,itemInfo,gridInfo,addHere,autoAdd,moveItem,delItem,customItem,propertiesButton,catalogInfo,invLabels[9];
 static int itemMap[10000],itemMapCount,selectedItem=-1,gx=0,gy=0,catalogLoaded=0,settingCatalog=0;
 static Doc doc;
 static int selected=-1,category=0,selectedRow=-1,dirty=0,ready=0;
@@ -190,11 +204,14 @@ static LRESULT API proc(H h,unsigned m,WPARAM w,LPARAM l){if(m==WM_CREATE){win=h
  saveButton=ctrl(L"BUTTON",L"Save edited copy",WS_TABSTOP,16,600,240,42,108);
  ctrl(L"BUTTON",L"Open saves directory",WS_TABSTOP,16,650,240,30,109);
  statusLabel=ctrl(L"STATIC",L"Locating recent saves...",0,270,650,925,42,0);__imp_EnableWindow(saveButton,0);__imp_EnableWindow(applyButton,0);setupAdvanced();scan();if(saveCount)openSelected(0);else{pageMode();status(gameLocated?"No .oysav files found. Create a manual save in OpenYAMM first.":"Choose your OpenYAMM folder to get started.");}return 0;}
+ if(m==0x002c){MEASUREITEM*mi=(MEASUREITEM*)l;if(mi&&mi->id==542){mi->height=30;return 1;}}
+ if(m==0x002b){DRAWITEM*di=(DRAWITEM*)l;if(di&&di->id==542){paintCatalogChoice(di);return 1;}}
  if(m==WM_COMMAND){int id=(int)(w&0xffff),code=(int)((w>>16)&0xffff);if(id==101&&code==1)openSelected(1);else if(id==102&&code==0){if(!dirty||yes("Discard pending edits and reload newest save?")){scan();if(saveCount)openSelected(0);else status("No saves found.");}}else if(id==103&&code==1){selected=(int)__imp_SendMessageW(partyList,LB_GETCURSEL,0,0)-1;selectedItem=-1;gx=gy=0;spellPage=0;fillRows();}else if(id==104&&code==1)selectRow();else if(id==106&&code==0)applyEdit();else if(id==107&&code==0)preset();else if(id==108&&code==0)makeEditedSave();else if(id==109&&code==0){if(gameLocated)__imp_ShellExecuteW(win,L"open",SAVE_DIR,0,0,1);else chooseGame();}else if(id==117&&code==0)chooseGame();else if(id>=110&&id<=116&&code==0){if(ready){category=id-110;selectedItem=-1;gx=gy=0;spellPage=0;if(selected<0){selected=0;fillParty();}fillRows();}}else advanceCommand(id,code);return 0;}
  if(m==WM_CLOSE){if(dirty&&!yes("Close without saving pending changes?"))return 0;}if(m==WM_DESTROY){closeDoc();__imp_PostQuitMessage(0);return 0;}return __imp_DefWindowProcW(h,m,w,l);}
 void API entry(void){
  __imp_SetProcessDPIAware();instance=__imp_GetModuleHandleW(0);
  detectGame();
  WCLASS wc={0};wc.cbSize=sizeof wc;wc.proc=proc;wc.instance=instance;wc.cursor=__imp_LoadCursorW(0,(const W*)(intptr_t)32512);wc.icon=__imp_LoadIconW(0,(const W*)(intptr_t)32512);wc.background=(H)(intptr_t)16;wc.name=L"YAMMNativeEditor243";if(!__imp_RegisterClassExW(&wc)){__imp_MessageBoxW(0,L"Could not initialize window.",L"YAMM Save Editor",16);__imp_ExitProcess(1);}
- win=__imp_CreateWindowExW(0,wc.name,L"YAMche 2.0 - OpenYAMM 3.30",0x00CA0000u,50,35,1230,745,0,0,instance,0);if(!win){__imp_MessageBoxW(0,L"Could not open editor window.",L"YAMM Save Editor",16);__imp_ExitProcess(1);}__imp_ShowWindow(win,1);__imp_UpdateWindow(win);if(!gameLocated)chooseGame();MSG msg;while(__imp_GetMessageW(&msg,0,0,0)>0){__imp_TranslateMessage(&msg);__imp_DispatchMessageW(&msg);}__imp_ExitProcess(0);
+ const W*mainClass=wc.name;wc.name=L"YAMcheIconPanel";wc.proc=iconPanelProc;wc.background=0;wc.icon=0;if(!__imp_RegisterClassExW(&wc))__imp_ExitProcess(1);
+ win=__imp_CreateWindowExW(0,mainClass,L"YAMche 2.1 - OpenYAMM 3.30",0x00CA0000u,50,35,1230,745,0,0,instance,0);if(!win){__imp_MessageBoxW(0,L"Could not open editor window.",L"YAMM Save Editor",16);__imp_ExitProcess(1);}__imp_ShowWindow(win,1);__imp_UpdateWindow(win);if(!gameLocated)chooseGame();MSG msg;while(__imp_GetMessageW(&msg,0,0,0)>0){__imp_TranslateMessage(&msg);__imp_DispatchMessageW(&msg);}__imp_ExitProcess(0);
 }

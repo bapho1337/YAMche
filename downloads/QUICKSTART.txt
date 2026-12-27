@@ -1,9 +1,12 @@
-YAMche 2.0 public preview | OpenYAMM 3.30 | Windows x64
+YAMche 2.1 public preview | OpenYAMM 3.30 | Windows x64
 
 1. Make a manual OpenYAMM save and close the game.
 2. Run YAMche.exe from any folder.
 3. Choose OpenYAMM's game folder if prompted. It must contain saves.
 4. Choose the save and party member, then edit as desired.
+   Inventory shows local item artwork across occupied cells.
+   Search or open the item dropdown to see thumbnails; select an item for a larger preview.
+   If artwork cannot be read, the grid uses the item ID instead.
 5. Click Save edited copy. Load the new -edited-N.oysav in the game.
 The original is never overwritten; a backup is also made in YAMMEditor\Backups.
 

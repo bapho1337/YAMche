@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1 visual inventory preview
+
+- Real installed item icons in catalog dropdown, item preview and inventory grid.
+- Artwork scales to the actual inventory footprint, with selected-item, quest and special-item borders.
+- Local PNG, BMP and supported DDS decoding, including transparent pixels; missing images fall back to IDs.
+- Indexed archive icon locations and bounded on-demand image cache.
+- Added synthetic image-decoder and alpha-compositing regression tests.
+
+No game artwork is bundled. Windows runtime verification remains pending.
+
 ## 2.0 public preview
 
 - Native standalone Win64 save editor for OpenYAMM 3.30.

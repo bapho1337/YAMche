@@ -1,5 +1,6 @@
 #include "items.h"
 #include "zip.h"
+#include "image_decode.h"
 #define MAXDEFS 10000
 static ItemDef defs[MAXDEFS];static int defCount,modDefs;
 typedef struct {unsigned id;char name[100];} SpellDef;
@@ -47,18 +48,32 @@ static int imageHeader(const B*b,size_t n,int scale,unsigned*w,unsigned*h){U64 x
 #ifndef YAMCHE_DATA_ONLY
 typedef struct{char name[100];W path[600];int scale;} LooseIcon;
 static LooseIcon icons[22000];static int iconCount;
+typedef struct{char name[100];unsigned archive,scale;size_t entry;} ZipIcon;
+static ZipIcon zipIcons[40000];static unsigned zipIconCount;
+typedef struct{unsigned id;IconImage image;U64 used;int loaded;} CachedIcon;
+static CachedIcon iconCache[256];static U64 iconClock;static size_t iconBytes;
+static void clearIconCache(void){for(unsigned j=0;j<256;j++)freeImage(&iconCache[j].image);memset(iconCache,0,sizeof iconCache);iconClock=0;iconBytes=0;}
+static void evictIcon(CachedIcon*c){iconBytes-=(size_t)c->image.w*c->image.h*4;freeImage(&c->image);memset(c,0,sizeof *c);}
+static int iconFromFile(const W*path,IconImage*i){H f=__imp_CreateFileW(path,0x80000000u,1|2,0,3,0x80,0);if(f==INVALID)return 0;long long n=0;B*b=0;int ok=0;if(__imp_GetFileSizeEx(f,&n)&&n>0&&n<=16*1024*1024){b=alloc(n);if(b&&readAt(f,0,b,n))ok=decodeIcon(b,n,i);}release(b);__imp_CloseHandle(f);return ok;}
+static int iconFromZip(const ZipIcon*z,IconImage*i){ZipEntry e;size_t p=z->entry;if(!zipNext(zipFiles+z->archive,&p,&e)||!e.uncompressed||e.uncompressed>16*1024*1024)return 0;size_t n=0;B*b=zipRead(zipFiles+z->archive,&e,e.uncompressed,&n);int ok=b&&decodeIcon(b,n,i);release(b);return ok;}
+static IconImage*getItemIcon(unsigned id){CachedIcon*c=0;for(unsigned j=0;j<256;j++){CachedIcon*v=iconCache+j;if(v->loaded&&v->id==id){v->used=++iconClock;return v->image.p?&v->image:0;}if(!c||v->used<c->used)c=v;}
+ evictIcon(c);c->loaded=1;c->id=id;c->used=++iconClock;ItemDef*d=findDef(id);if(!d||!d->icon[0])return 0;
+ const int scales[]={2,1,3,4};for(unsigned k=0;k<4&&!c->image.p;k++){int scale=scales[k];for(int j=0;j<iconCount&&!c->image.p;j++)if(icons[j].scale==scale&&ieq(icons[j].name,d->icon))iconFromFile(icons[j].path,&c->image);
+ for(unsigned j=0;j<zipIconCount&&!c->image.p;j++)if(zipIcons[j].scale==(unsigned)scale&&ieq(zipIcons[j].name,d->icon))iconFromZip(zipIcons+j,&c->image);}
+ iconBytes+=(size_t)c->image.w*c->image.h*4;while(iconBytes>64*1024*1024){CachedIcon*v=0;for(unsigned j=0;j<256;j++)if(iconCache+j!=c&&iconCache[j].image.p&&(!v||iconCache[j].used<v->used))v=iconCache+j;if(!v)break;evictIcon(v);}return c->image.p?&c->image:0;}
+
 static int iconScale(const char*n){if(contains(n,"icons_x4"))return 4;if(contains(n,"icons_x3"))return 3;if(contains(n,"icons_x2"))return 2;if(contains(n,"icons/")||contains(n,"icons\\"))return 1;return 0;}
 static int iconStem(const char*name,char*out){const char*p=baseName(name);size_t n=sl(p);if(n>=100||!(ends(p,".png")||ends(p,".bmp")||ends(p,".dds")))return 0;cp(out,p,100);out[n-4]=0;return 1;}
-static void inspectZip(const W*path,const char*package,int mod){ZipFile*z=indexZip(path);if(!z)return;size_t p=0;ZipEntry e;while(zipNext(z,&p,&e)){if(!e.name[0])continue;if(mod&&contains(e.name,"tables/")&&!contains(e.name,"world_items")&&(ends(e.name,".yml")||ends(e.name,".yaml"))&&e.uncompressed<=2000000){size_t n;B*b=zipRead(z,&e,(size_t)e.uncompressed,&n);if(b){parseYaml(b,n,package);release(b);}}
+static void inspectZip(const W*path,const char*package,int mod){ZipFile*z=indexZip(path);if(!z)return;char archivePath[1400];narrow(path,archivePath,sizeof archivePath);const char*archiveName=baseName(archivePath);int archiveScale=contains(archiveName,"icons_x4")?4:contains(archiveName,"icons_x3")?3:contains(archiveName,"icons_x2")?2:ieq(archiveName,"icons.zip")||ieq(archiveName,"icons.oypak")?1:0;size_t p=0;ZipEntry e;while(p<z->n){size_t start=p;if(!zipNext(z,&p,&e))break;if(!e.name[0])continue;int scale=iconScale(e.name);if(!scale)scale=archiveScale;char stem[100];if(scale&&zipIconCount<40000&&iconStem(e.name,stem)){ZipIcon*i=zipIcons+zipIconCount++;cp(i->name,stem,100);i->archive=(unsigned)(z-zipFiles);i->scale=scale;i->entry=start;}if(mod&&contains(e.name,"tables/")&&!contains(e.name,"world_items")&&(ends(e.name,".yml")||ends(e.name,".yaml"))&&e.uncompressed<=2000000){size_t n;B*b=zipRead(z,&e,(size_t)e.uncompressed,&n);if(b){parseYaml(b,n,package);release(b);}}
  else{int k=tableKind(e.name);if(k&&e.uncompressed<=4000000){size_t n;B*b=zipRead(z,&e,(size_t)e.uncompressed,&n);if(b){readTable(k,b,n,e.name,package);release(b);}}}}}
 static unsigned walked;
 static void walkCatalog(const W*folder,int depth,const char*package,int isMod){if(depth>9||walked>150000)return;FIND f;W glob[600],full[600];pathJoin(glob,folder,L"*");H h=__imp_FindFirstFileW(glob,&f);if(h==INVALID)return;do{if(++walked>150000)break;char file[280];narrow(f.name,file,sizeof file);if(ieq(file,".")||ieq(file,"..")||ieq(file,"saves")||ieq(file,"YAMMEditor")||ieq(file,"Backups")||ieq(file,"app")||f.attrs&0x400)continue;pathJoin(full,folder,f.name);if(f.attrs&16){int m=isMod||ieq(file,"mods");const char*pk=package;if(isMod==1)pk=file;walkCatalog(full,depth+1,pk,m?(isMod==0?1:2):0);}else{char path[1400];narrow(full,path,sizeof path);if(ends(file,".zip")||(ends(file,".oypak"))){inspectZip(full,package,isMod>0);}else if(isMod>0&&contains(path,"\\tables\\")&&f.sizehi==0&&f.sizelo<=2000000&&(ends(file,".yml")||ends(file,".yaml"))){size_t n;B*b=loadFile(full,&n);if(b){if(n<=2000000)parseYaml(b,n,package);release(b);}}else if(tableKind(file)&&!f.sizehi&&f.sizelo<=4000000){size_t n;B*b=loadFile(full,&n);if(b){readTable(tableKind(file),b,n,path,package);release(b);}}else if(iconCount<22000&&iconScale(path)){char stem[100];if(iconStem(file,stem)){LooseIcon*i=icons+iconCount++;cp(i->name,stem,100);wcopy(i->path,full,600);i->scale=iconScale(path);}}}}while(__imp_FindNextFileW(h,&f));__imp_FindClose(h);}
-static void resetCatalog(void){for(unsigned i=0;i<zipCount;i++)release(zipFiles[i].central);zipCount=0;zipIndexBytes=0;defCount=modDefs=spellLocalCount=sizesCount=stdCount=spCount=0;iconCount=0;walked=0;memset(defs,0,sizeof defs);memset(spellsLocal,0,sizeof spellsLocal);}
+static void resetCatalog(void){clearIconCache();zipIconCount=0;for(unsigned i=0;i<zipCount;i++)release(zipFiles[i].central);zipCount=0;zipIndexBytes=0;defCount=modDefs=spellLocalCount=sizesCount=stdCount=spCount=0;iconCount=0;walked=0;memset(defs,0,sizeof defs);memset(spellsLocal,0,sizeof spellsLocal);}
 static void loadCatalog(void){resetCatalog();W ver[600];pathJoin(ver,GAME,L"app\\3.30");walkCatalog(ver,0,"installed",0);walkCatalog(GAME,0,"installed",0);finalCatalog();}
 static int resolveDims(ItemDef*d){if(d->w&&d->h)return 1;
  /* Existing saved footprints are authoritative for an identical item. */
  for(size_t j=0;ready&&j<doc.nc;j++)for(size_t i=0;i<doc.chars[j].ni;i++){Item*t=doc.chars[j].items+i;if(t->f[IID].value==d->id&&t->f[IW].value&&t->f[IW].value<=14&&t->f[IH].value&&t->f[IH].value<=9){d->w=t->f[IW].value;d->h=t->f[IH].value;return 1;}}
  for(int scale=1;scale<=4;scale++)for(int i=0;i<iconCount;i++)if(icons[i].scale==scale&&ieq(icons[i].name,d->icon)){H f=__imp_CreateFileW(icons[i].path,0x80000000u,1|2,0,3,0x80,0);if(f!=INVALID){B header[32];int ok=readAt(f,0,header,32);__imp_CloseHandle(f);if(ok&&imageHeader(header,32,scale,&d->w,&d->h))return 1;}}
- for(int scale=1;scale<=4;scale++)for(unsigned i=0;i<zipCount;i++){ZipFile*z=&zipFiles[i];size_t pos=0;ZipEntry e;while(zipNext(z,&pos,&e)){if(iconScale(e.name)!=scale)continue;char stem[100];if(!iconStem(e.name,stem)||!ieq(stem,d->icon))continue;size_t n;B*b=zipRead(z,&e,32,&n);if(b){int ok=imageHeader(b,n,scale,&d->w,&d->h);release(b);if(ok)return 1;}}}return 0;}
+ for(int scale=1;scale<=4;scale++)for(unsigned i=0;i<zipIconCount;i++){ZipIcon*z=zipIcons+i;if(z->scale!=(unsigned)scale||!ieq(z->name,d->icon))continue;ZipEntry e;size_t pos=z->entry;if(!zipNext(zipFiles+z->archive,&pos,&e))continue;size_t n;B*b=zipRead(zipFiles+z->archive,&e,32,&n);if(b){int ok=imageHeader(b,n,scale,&d->w,&d->h);release(b);if(ok)return 1;}}return 0;}
 
 #endif /* YAMCHE_DATA_ONLY */
