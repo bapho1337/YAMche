@@ -11,7 +11,7 @@ static H combo(int x,int y,int w,int id,int editable){return ctrl(L"COMBOBOX",L"
 static H staticLabel(const W*s,int x,int y,int w,int h){return ctrl(L"STATIC",s,0,x,y,w,h,0);}
 static void setDimensions(unsigned w,unsigned h){comboSet(dimW,(int)w-1);comboSet(dimH,(int)h-1);}
 static void setupAdvanced(void){
- skillLevel=combo(270,520,185,130,1);for(unsigned i=0;i<=MAX_EDIT_SKILL;i++){char n[24];ustr(i,n);comboAdd(skillLevel,n);}skillMastery=combo(466,520,225,131,0);const char*masteries[]={"Unlearned","Normal","Expert","Master","Grandmaster"};for(int i=0;i<5;i++)comboAdd(skillMastery,masteries[i]);
+ skillLevel=combo(270,520,185,130,1);for(unsigned i=0;i<=MAX_EDIT_SKILL;i++){char n[24];ustr(i,n);comboAdd(skillLevel,n);}skillMastery=combo(466,520,225,131,0);repairSkillsButton=button(L"Repair skills >64 (all characters)",570,558,330,32,119);const char*masteries[]={"Unlearned","Normal","Expert","Master","Grandmaster"};for(int i=0;i<5;i++)comboAdd(skillMastery,masteries[i]);
  for(int i=0;i<36;i++)spellChecks[i]=ctrl(L"BUTTON",L"",WS_TABSTOP|3,270+(i/12)*310,170+(i%12)*32,305,29,300+i);
  spellPrev=button(L"Previous",270,554,100,32,340);spellNext=button(L"Next",378,554,100,32,341);spellPageLabel=staticLabel(L"",486,560,180,28);spellAll=button(L"Tick this page",674,554,135,32,342);spellNone=button(L"Untick this page",817,554,135,32,343);spellLearnAll=button(L"Learn ALL spells",960,554,235,32,344);
  gridView=ctrl(L"YAMcheIconPanel",L"",0,270,152,546,306,400);
@@ -33,7 +33,7 @@ static void setupAdvanced(void){
  invLabels[7]=staticLabel(L"",0,0,1,1);invLabels[8]=staticLabel(L"",0,0,1,1);
 }
 static void pageMode(void){int needed=ready&&selected>=0;int sp=needed&&category==2,inv=needed&&category==4,sk=needed&&category==1;int basic=!sp&&!inv;
- visible(fieldList,basic);visible(editBox,basic&&!sk);visible(applyButton,basic);visible(presetButton,basic);visible(fieldHint,basic||sp);visible(skillLevel,sk);visible(skillMastery,sk);
+ visible(fieldList,basic);visible(editBox,basic&&!sk);visible(applyButton,basic);visible(presetButton,basic);visible(fieldHint,basic||sp);visible(skillLevel,sk);visible(skillMastery,sk);visible(repairSkillsButton,sk);__imp_EnableWindow(repairSkillsButton,sk&&docSkillOverLimit(&doc)>0);
  for(int i=0;i<36;i++)visible(spellChecks[i],sp);visible(spellPrev,sp);visible(spellNext,sp);visible(spellPageLabel,sp);visible(spellAll,sp);visible(spellNone,sp);visible(spellLearnAll,sp);
  visible(gridView,inv);visible(previewView,inv);
  H ish[]={itemSearch,itemFilter,itemPicker,dimW,dimH,itemQty,itemTier,itemAffix,itemInfo,gridInfo,addHere,autoAdd,moveItem,delItem,customItem,propertiesButton,catalogInfo};

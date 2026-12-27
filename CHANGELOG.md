@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5 skill-level compatibility fix
+
+- Hard cap all editable skill levels at 64; Max ALL skills sets every catalog and existing skill to exactly 64 / Grandmaster.
+- Repair skills >64 (all characters) lowers only excessive levels in old saves after confirmation.
+- Both saving options refuse to write any over-limit skill until repaired; reading older saves remains supported.
+- Existing character-level limits, spells, items, and other features are unchanged. Added cap and repair round-trip regression tests.
+
 ## 2.4 original desktop crest
 
 - Original gold shield, sapphire, crossed sword and staff icon inspired by retro fantasy RPGs.

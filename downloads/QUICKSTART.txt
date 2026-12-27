@@ -1,12 +1,13 @@
-YAMche 2.4 public preview | OpenYAMM 3.30 | Windows x64
+YAMche 2.5 public preview | OpenYAMM 3.30 | Windows x64
 
 1. Make a manual OpenYAMM save and close the game.
 2. Run YAMche.exe from any folder. Its new fantasy crest is embedded; the optional YAMche.ico is included for custom shortcuts.
 3. Choose OpenYAMM's game folder if prompted. It must contain saves.
 4. Choose the save and party member, then edit as desired.
-   Skills: Max ALL skills learns every catalog skill at 1000 / Grandmaster.
+   Skills: Max ALL skills learns every catalog skill at 64 / Grandmaster.
    Spells: Learn ALL spells learns all catalog spells across every page.
    Both buttons affect only the selected character; game class restrictions still apply.
+   Older bugged saves: use Repair skills >64 (all characters) to lower only excessive skill levels, then save. The editor will not write a save containing a skill above 64.
    Inventory shows local item artwork across occupied cells.
    Search or open the item dropdown to see thumbnails; select an item for a larger preview.
    If artwork cannot be read, the grid uses the item ID instead.
